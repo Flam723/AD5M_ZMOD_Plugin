@@ -34,7 +34,7 @@ Optional, to get Moonraker updates: push this folder to a **public** GitHub repo
 type: git_repo
 channel: dev
 path: /root/printer_data/config/mod_data/plugins/leo_ad5m
-origin: https://github.com/<you>/leo_ad5m.git
+origin: https://github.com/Flam723/leo_ad5m.git
 is_system_service: False
 primary_branch: main
 ```
