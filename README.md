@@ -11,6 +11,7 @@ This plugin edits no Z-Mod files, so Z-Mod updates keep working. `DISABLE_PLUGIN
 | 3 | GMF-style `PRINT_START` / `PRINT_END` that call Z-Mod's `START_PRINT` / `END_PRINT`, so fleet slicer G-code works here | macros |
 | 4 | `LEO_HEALTH`: alias for `GOD_HEALTH` | macro |
 | 5 | **GMF-lite** (`gmf_lite.cfg`): 7 GMF 5.6 features with the same command names | see below |
+| 6 | **Shake&Tune, split mode** (`shaketune.cfg`, `leo_st.sh`, `tools/st_graphs.py`): all 5 S&T tests, recorded on the printer, graphed on a PC | see below |
 
 ## GMF-lite commands (`gmf_lite.cfg`)
 | Command | What it does on the AD5M |
@@ -32,6 +33,41 @@ Settings live at the top of `_GOD_SETTINGS` in `gmf_lite.cfg`: `nozzle_size`, mo
 Not included on purpose:
 - **Input shaper values.** The SAVE_CONFIG block in `printer.cfg` already holds them (MZV X 47.8 Hz / Y 45.8 Hz) and overrides everything else.
 - **Full GMF.** It redefines `START_PRINT`, `END_PRINT`, `PAUSE`, `RESUME`, `CANCEL_PRINT` and `M600`, which would replace Z-Mod's versions (load-cell tare, ZCONTROL, KAMP, MD5). It also adds about 116 macros to a host that is already short on RAM. Use GMF's `AD5M_FK` profile after the Manta/EBB36 rebuild.
+
+## Shake&Tune (split mode)
+Shake&Tune can't run on the AD5M itself: it needs numpy 2 and matplotlib inside Klipper, and the board has 128 MB RAM (Z-Mod's own belt graph needs 256 MB). So the printer only **records** raw accelerometer data, using stock Klipper commands, and files it under the names S&T expects. S&T's official command-line tool then draws the graphs on your PC. The graphs are identical to the ones S&T would produce running on the printer.
+
+| On the printer (same names/params as S&T) | Graph you get |
+|---|---|
+| `COMPARE_BELTS_RESPONSES [FREQ_START FREQ_END HZ_PER_SEC ACCEL_PER_HZ MAX_SCALE]` | Belt A/B comparison, similarity %, mechanical health |
+| `AXES_SHAPER_CALIBRATION [AXIS=all\|x\|y SCV MAX_SMOOTHING ...]` | Input shaper per axis with filter recommendations |
+| `CREATE_VIBRATIONS_PROFILE [SIZE=100 Z_HEIGHT=20 MAX_SPEED=200 SPEED_INCREMENT=2 ACCEL=3000]` | Vibrations vs speed and direction; speeds to avoid in Orca |
+| `EXCITATE_AXIS_AT_FREQ FREQUENCY= [DURATION=30 AXIS=x\|y\|a\|b CREATE_GRAPH=0\|1]` | Shake at one frequency to find a rattling part; with `CREATE_GRAPH=1`, a static-frequency graph |
+| `AXES_MAP_CALIBRATION [Z_HEIGHT SPEED ACCEL]` | Accelerometer `axes_map` check (X/Y only, see limits) |
+| `ST_CLEAN` | Deletes leftover raw CSVs from `/tmp` (they use RAM) |
+
+Each test homes if needed, refuses to run during a print, and restores your speed limits and input shaper afterwards. It leaves one file: **Configuration → `mod_data` → `shaketune` → `<test>_<date>.tar.gz`**.
+
+**One-time PC setup** (Windows/Linux/macOS, Python 3.10–3.13):
+```sh
+git clone https://github.com/Klipper3d/klipper.git
+git clone https://github.com/Frix-x/klippain-shaketune.git
+python -m pip install -r klippain-shaketune/requirements.txt
+```
+Use S&T's pinned versions. With the newest numpy (2.5), S&T crashes on the static-frequency and vibrations graphs because `np.trapz` was removed.
+
+**Make the graphs:**
+```sh
+python tools/st_graphs.py belts_20261203_101500.tar.gz --st klippain-shaketune --klipper klipper
+```
+The PNGs are written next to the .tar.gz (or use `--out DIR`). You can pass several archives at once.
+
+**Limits and notes**
+- **Axes map:** the AD5M's Z move lowers the bed rather than the toolhead, so the accelerometer on the toolhead sees no Z motion. Only the X/Y part of that graph means anything.
+- **Static frequency:** Klipper has no fixed-frequency mode, so the test holds a ±1 Hz window around `FREQUENCY` for `DURATION` seconds.
+- **Raw data size:** a belt or shaper run is about 15–20 MB of CSV per axis. It briefly sits in `/tmp` before the helper moves it to eMMC and compresses it. Keep `USE_SWAP=1` and don't run tests while printing (the macros block this anyway).
+- **Install path:** the helper is called at `/opt/config/mod_data/plugins/leo_ad5m/leo_st.sh`. If you install the plugin under a different folder name, edit `[gcode_shell_command leo_st]` in `shaketune.cfg`.
+- **Vibrations profile:** S&T's default of 2 angles × 100 speeds makes 200 short recordings. It takes a while, and that is normal.
 
 ## Commands
 - `LEO_SOAK MINUTES=20` sets the soak time for the next print only (`0` = no soak).
@@ -59,7 +95,7 @@ is_system_service: False
 primary_branch: main
 ```
 
-**Option B - upload (no auto-updates).** In Fluidd, go to Configuration → `mod_data` → `plugins`, create a folder `leo_ad5m`, and upload `leo_ad5m.cfg`, `gmf_lite.cfg`, `install.sh` and `uninstall.sh` into it.
+**Option B - upload (no auto-updates).** In Fluidd, go to Configuration → `mod_data` → `plugins`, create a folder `leo_ad5m`, and upload `leo_ad5m.cfg`, `gmf_lite.cfg`, `shaketune.cfg`, `leo_st.sh`, `install.sh` and `uninstall.sh` into it.
 
 Then, for either option:
 1. Console: `ENABLE_PLUGIN name=leo_ad5m`. Klipper restarts.
