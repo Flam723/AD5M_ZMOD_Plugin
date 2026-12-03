@@ -42,20 +42,28 @@ Not included on purpose:
 A soak blocks the G-code queue, so a cancel takes effect once the soak finishes.
 
 ## Install
-1. In Fluidd, go to Configuration → `mod_data` → `plugins`. Create a folder `leo_ad5m` and upload all the files from this folder into it.
-2. Console: `ENABLE_PLUGIN name=leo_ad5m`. Klipper restarts.
-3. Check: `GOD_DOCTOR` - every line should be PASS except the items listed under "Items in your printer.cfg" and the Klipper/WEB_SCREEN lines until you do the steps below.
+Source: https://github.com/Flam723/AD5M_ZMOD_Plugin. On the printer the plugin is named `leo_ad5m`: that folder name is what `ENABLE_PLUGIN` uses.
 
-Optional, to get Moonraker updates: push this folder to a **public** GitHub repo and add the section below to `mod_data/user.moonraker.conf`. A *private* repo won't work, because the printer has no GitHub credentials to pull it with.
+**Option A - git clone (gets Moonraker updates).** Over SSH on the printer (Z-Mod: `ZSSH_ON`):
+```sh
+git clone https://github.com/Flam723/AD5M_ZMOD_Plugin.git /root/printer_data/config/mod_data/plugins/leo_ad5m
+```
+Then add this to `mod_data/user.moonraker.conf` and restart Moonraker:
 ```ini
 [update_manager leo_ad5m]
 type: git_repo
 channel: dev
 path: /root/printer_data/config/mod_data/plugins/leo_ad5m
-origin: https://github.com/Flam723/leo_ad5m.git
+origin: https://github.com/Flam723/AD5M_ZMOD_Plugin.git
 is_system_service: False
 primary_branch: main
 ```
+
+**Option B - upload (no auto-updates).** In Fluidd, go to Configuration → `mod_data` → `plugins`, create a folder `leo_ad5m`, and upload `leo_ad5m.cfg`, `gmf_lite.cfg`, `install.sh` and `uninstall.sh` into it.
+
+Then, for either option:
+1. Console: `ENABLE_PLUGIN name=leo_ad5m`. Klipper restarts.
+2. Check: `GOD_DOCTOR`. Every line should be PASS except the items listed under "Items in your printer.cfg", and the Klipper/WEB_SCREEN lines until you've done the steps below.
 
 ## Timer too close / memory / CPU: do these in order
 1. **Update Z-Mod and klippy** in the Update Manager. You're on 1.7.6-30. Z-Mod's changelog for 1.7.7 lists, for AD5M: an upgrade from Klipper 13 to Klipper 14, a larger motion-planning buffer "to reduce the risk of `Timer too close`", wider homing/probe timing margins, and GuppyScreen RAM cut in half. After the update, `klipper13` in `variables.cfg` should change to `klippernew`.
