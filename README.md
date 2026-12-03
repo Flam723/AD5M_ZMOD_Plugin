@@ -9,7 +9,25 @@ This plugin edits no Z-Mod files, so Z-Mod updates keep working. `DISABLE_PLUGIN
 | 1 | `max_accel` 5000 (Z-Mod base ships 5900); `minimum_cruise_ratio` 0.5 | `[printer]` |
 | 2 | Bed heat-soak before homing and mesh when the bed target is 90 °C or higher (10 min default; skipped if the bed is already hot) | `_USER_PREPARE_PRINT` (Z-Mod's official hook) |
 | 3 | GMF-style `PRINT_START` / `PRINT_END` that call Z-Mod's `START_PRINT` / `END_PRINT`, so fleet slicer G-code works here | macros |
-| 4 | `LEO_HEALTH`: memory/swap report plus the current motion limits | macro |
+| 4 | `LEO_HEALTH`: alias for `GOD_HEALTH` | macro |
+| 5 | **GMF-lite** (`gmf_lite.cfg`): 7 GMF 5.6 features with the same command names | see below |
+
+## GMF-lite commands (`gmf_lite.cfg`)
+| Command | What it does on the AD5M |
+|---|---|
+| `GOD_MODE NAME=QUALITY\|PRODUCTION\|SPEED\|SILENT\|CALIBRATION\|BENCHMARK\|DEFAULT` (+ `MODE_*`) | Sets velocity/accel/SCV. Caps scaled to the AD5M: 300/3500, 400/4500, 500/5000, 180/2500, 250/3000, 600/6000 (BENCHMARK warns: above the 5000 ceiling). `DEFAULT` = printer.cfg values. Persists into the print; Orca's per-feature accel still applies. |
+| `GOD_MATERIAL MATERIAL=… [NOZZLE= BED= PA= QUIET=1]` | Sets the active material from the table (9 materials). ABS nozzle 275 °C from your temp tower; other values are GMF's. |
+| `GOD_MATERIAL_APPLY [HEAT=1 WAIT=0 FORCE_PA=0]` | Exhaust fan (`chamber_fan`), heat, and PA if enabled. |
+| `PREHEAT_PRO MATERIAL=… [BED= HOTEND=]` | Bed to print temp, hotend to a no-ooze preheat temp, exhaust per material. |
+| `PRINT_START … MATERIAL=ABS` | Now records the active material (and applies PA if enabled). |
+| `GOD_COUNTERS` / `GOD_COUNTER_RESET RESET=PRINTS\|SOAKS\|SERVICE\|PID\|ALL` | Completed prints, heat-soaks, service sessions, PID runs. Kept in memory; written to `variables.cfg` as `leo_*` **only at print end or on reset**, never mid-print. |
+| `SERVICE_MODE [PARK=1 COOL=1]` / `SERVICE_DONE [RESTORE_HEAT=0]` | Blocked while printing. Filament sensors off, heaters off, homes if needed, bed lowered to Z150 at centre, idle timeout 12 h, LED on. |
+| `PID_BED_PRO [TEMP=110 SOAK=120]` / `PID_HOTEND_PRO [TEMP=275 FAN=0.5]` / `PID_ALL_PRO` | PID at print position with bed soak or part-fan load. You run SAVE_CONFIG. |
+| `STATUS` / `GOD_STATUS` / `GMF_STATUS_JSON` / `GOD_FLEET_STATUS` | Same dashboard, JSON keys and fleet line as the rest of the fleet. Profile ID `AD5M_ZMOD`. |
+| `GOD_HEALTH` | STATUS + Z-Mod `MEM`. |
+| `GOD_DOCTOR` | AD5M/Z-Mod audit: accel cap, input shaper, counter storage, Klipper 13 vs 14, WEB_SCREEN, swap/NICE, heater safety margin, nozzle size, max_temp vs materials. No motion, no heat. |
+
+Settings live at the top of `_GOD_SETTINGS` in `gmf_lite.cfg`: `nozzle_size`, motion caps, `material_table`, `use_material_pa` (0 = Orca owns PA, the default), `service_x/y/z`.
 
 Not included on purpose:
 - **Input shaper values.** The SAVE_CONFIG block in `printer.cfg` already holds them (MZV X 47.8 Hz / Y 45.8 Hz) and overrides everything else.
@@ -26,7 +44,7 @@ A soak blocks the G-code queue, so a cancel takes effect once the soak finishes.
 ## Install
 1. In Fluidd, go to Configuration → `mod_data` → `plugins`. Create a folder `leo_ad5m` and upload all the files from this folder into it.
 2. Console: `ENABLE_PLUGIN name=leo_ad5m`. Klipper restarts.
-3. Check: `LEO_HEALTH` should show `max_accel=5000`.
+3. Check: `GOD_DOCTOR` - every line should be PASS except the items listed under "Items in your printer.cfg" and the Klipper/WEB_SCREEN lines until you do the steps below.
 
 Optional, to get Moonraker updates: push this folder to a **public** GitHub repo and add the section below to `mod_data/user.moonraker.conf`. A *private* repo won't work, because the printer has no GitHub credentials to pull it with.
 ```ini
