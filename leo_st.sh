@@ -13,7 +13,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=$(cd "$HERE/../.." && pwd)/shaketune     # .../mod_data/shaketune
 CUR=/tmp/leo_st_current
 
-die() { echo "leo_st: $*"; exit 1; }
+die() { echo "leo_st: $*"; sleep 1; exit 1; }
 
 case "$1" in
   start)
@@ -62,6 +62,12 @@ case "$1" in
     sync
     echo "leo_st: data ready - Configuration > mod_data > shaketune > $FILE"
     ;;
+  trace)
+    # Run another action with shell tracing, output kept in mod_data/shaketune/leo_st_trace.log
+    mkdir -p "$OUT"; shift
+    sh -x "$0" "$@" > "$OUT/leo_st_trace.log" 2>&1
+    echo "leo_st: trace exit=$? -> mod_data/shaketune/leo_st_trace.log"
+    ;;
   diag)
     # Read-only: show what this script sees on the printer
     echo "leo_st diag: shell=$0 pid=$$ uid=$(id -u 2>/dev/null) here=$HERE out=$OUT"
@@ -77,6 +83,9 @@ case "$1" in
     echo "leo_st: /tmp cleaned"
     ;;
   *)
-    die "usage: start|meta|grab|finish|clean|diag"
+    die "usage: start|meta|grab|finish|clean|diag|trace"
     ;;
 esac
+# Z-Mod's RUN_SHELL_COMMAND stops reading output the moment the script exits;
+# a short pause makes sure the messages above reach the console.
+sleep 1
