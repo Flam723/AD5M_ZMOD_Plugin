@@ -34,7 +34,8 @@ case "$1" in
     [ -f "$CUR" ] || die "no active run"
     [ -n "$2" ] || die "grab needs a name"
     RUN=$(cat "$CUR"); NAME="$2"
-    # Klipper writes the CSV from a background thread: wait up to 15 s for it to appear and stop growing
+    # Klipper writes the CSV from a background thread: wait up to 30 s for it to appear and stop growing.
+    # Whole seconds only: the AD5M BusyBox sleep is a shell builtin and a fractional value kills the script.
     i=0; F=""; LAST=-1
     while [ $i -lt 30 ]; do
       F=$(ls -t /tmp/raw_data_*_"$NAME".csv /tmp/*-"$NAME".csv 2>/dev/null | head -n 1)
@@ -43,7 +44,7 @@ case "$1" in
         [ "$SZ" -gt 0 ] && [ "$SZ" = "$LAST" ] && break
         LAST=$SZ
       fi
-      sleep 0.5 2>/dev/null || sleep 1; i=$((i + 1))
+      sleep 1; i=$((i + 1))
     done
     [ -n "$F" ] || die "no CSV found for $NAME in /tmp"
     mv "$F" "$RUN/$NAME.csv" || die "move failed for $F"
