@@ -24,8 +24,8 @@ This plugin edits no Z-Mod files, so Z-Mod updates keep working. `DISABLE_PLUGIN
 | `GOD_COUNTERS` / `GOD_COUNTER_RESET RESET=PRINTS\|SOAKS\|SERVICE\|PID\|ALL` | Completed prints, heat-soaks, service sessions, PID runs. Kept in memory; written to `variables.cfg` as `leo_*` **only at print end or on reset**, never mid-print. |
 | `SERVICE_MODE [PARK=1 COOL=1]` / `SERVICE_DONE [RESTORE_HEAT=0]` | Blocked while printing. Filament sensors off, heaters off, homes if needed, bed lowered to Z150 at centre, idle timeout 12 h, LED on. |
 | `PID_BED_PRO [TEMP=110 SOAK=120]` / `PID_HOTEND_PRO [TEMP=275 FAN=0.5]` / `PID_ALL_PRO` | PID at print position with bed soak or part-fan load. You run SAVE_CONFIG. |
-| `STATUS` / `GOD_STATUS` / `GMF_STATUS_JSON` / `GOD_FLEET_STATUS` | Same dashboard, JSON keys and fleet line as the rest of the fleet. Profile ID `AD5M_ZMOD`. |
-| `GOD_HEALTH` | STATUS + Z-Mod `MEM`. |
+| `GOD_STATUS` / `GMF_STATUS_JSON` / `GOD_FLEET_STATUS` (GMF's `STATUS` is a built-in Klipper command, so here it is `GOD_STATUS`) | Same dashboard, JSON keys and fleet line as the rest of the fleet. Profile ID `AD5M_ZMOD`. |
+| `GOD_HEALTH` | `GOD_STATUS` + Z-Mod `MEM`. |
 | `GOD_DOCTOR` | AD5M/Z-Mod audit: accel cap, input shaper, counter storage, Klipper 13 vs 14, WEB_SCREEN, swap/NICE, heater safety margin, nozzle size, max_temp vs materials. No motion, no heat. |
 
 Settings live at the top of `_GOD_SETTINGS` in `gmf_lite.cfg`: `nozzle_size`, motion caps, `material_table`, `use_material_pa` (0 = Orca owns PA, the default), `service_x/y/z`.
