@@ -34,6 +34,14 @@ Not included on purpose:
 - **Input shaper values.** The SAVE_CONFIG block in `printer.cfg` already holds them (MZV X 47.8 Hz / Y 45.8 Hz) and overrides everything else.
 - **Full GMF.** It redefines `START_PRINT`, `END_PRINT`, `PAUSE`, `RESUME`, `CANCEL_PRINT` and `M600`, which would replace Z-Mod's versions (load-cell tare, ZCONTROL, KAMP, MD5). It also adds about 116 macros to a host that is already short on RAM. Use GMF's `AD5M_FK` profile after the Manta/EBB36 rebuild.
 
+## Z-Mod 1.7.8 notes (checked 2026-12-18)
+- **Compatible.** Every Z-Mod hook and variable this plugin uses is unchanged: `_USER_PREPARE_PRINT`, `_USER_END_PRINT`, `_START_PRINT.zbed_temp`, `MEM`, `LED_ON`, `[gcode_shell_command]`, and the plugin folder path.
+- **CANCEL (new Klipper only):** it turns heaters off at once and interrupts temperature waits, but not ordinary macro pauses. The heat-soak now runs in 30 s steps that stop once the bed heater is off, so a cancel takes effect within 30 s instead of after the full soak.
+- **New `_BEFORE_CANCEL_PRINT` hook:** leo_ad5m uses it to count cancelled prints (`GOD_COUNTERS`). If you add another plugin that also defines this hook, whichever loads last wins.
+- **`PRINT_START` passthrough** now also forwards `FORCE_LEVELING`, `FORCE_KAMP`, `INTERNAL` and `EXTERNAL`. `SKIP_LEVELING` was removed from Z-Mod and isn't forwarded.
+- **Klipper version:** `klipper13 = 1` migrates to `klippernew = 1` (Klipper 14) automatically when Z-Mod updates. `GOD_DOCTOR` now tells the three states apart: Klipper 14, Klipper 13, and stock Klipper 11.
+- **Spaghetti plugin (new in 1.7.8):** needs at least 200 MiB RAM. It won't fit on a stock 128 MB AD5M.
+
 ## Shake&Tune (split mode)
 Shake&Tune can't run on the AD5M itself: it needs numpy 2 and matplotlib inside Klipper, and the board has 128 MB RAM (Z-Mod's own belt graph needs 256 MB). So the printer only **records** raw accelerometer data, using stock Klipper commands, and files it under the names S&T expects. S&T's official command-line tool then draws the graphs on your PC. The graphs are identical to the ones S&T would produce running on the printer.
 
@@ -70,12 +78,12 @@ The PNGs are written next to the .tar.gz (or use `--out DIR`). You can pass seve
 - **Vibrations profile:** S&T's default of 2 angles × 100 speeds makes 200 short recordings. It takes a while, and that is normal.
 
 ## Commands
-- `LEO_SOAK MINUTES=20` sets the soak time for the next print only (`0` = no soak).
+- `LEO_SOAK MINUTES=20` sets the soak time for the next print only (`0` = no soak). The soak runs in 30 s steps and stops early if the print is cancelled.
 - `PRINT_START BED=100 EXTRUDER=270 SOAK=15` uses GMF-style parameters. `CHAMBER`, `CHANNEL`, `SPOOL_ID` and `MESH_MIN/MAX` are ignored, with a message.
 - `LEO_HEALTH` shows the resource report.
 - To change the defaults, edit `variable_soak_min_bed` / `variable_soak_minutes` in `leo_ad5m.cfg`.
 
-A soak blocks the G-code queue, so a cancel takes effect once the soak finishes.
+With Z-Mod's CANCEL (Klipper 14), a cancel during a soak takes effect within 30 s. On older Klipper, the cancel waits until the soak finishes.
 
 ## Install
 Source: https://github.com/Flam723/AD5M_ZMOD_Plugin. On the printer the plugin is named `leo_ad5m`: that folder name is what `ENABLE_PLUGIN` uses.
