@@ -6,7 +6,7 @@
 #   leo_st.sh start <type>        new run folder mod_data/shaketune/<type>_<date>
 #   leo_st.sh meta k=v [k=v ...]  append test parameters to meta.txt
 #   leo_st.sh grab <name>         move the newest /tmp CSV for <name> into the run as <name>.csv
-#   leo_st.sh finish              pack the run as <run>.tar.gz and remove the folder
+#   leo_st.sh finish              pack the run as <run>.tar(.gz) and remove the folder
 #   leo_st.sh clean               delete leftover raw CSVs in /tmp (frees RAM)
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -52,10 +52,15 @@ case "$1" in
   finish)
     [ -f "$CUR" ] || die "no active run"
     RUN=$(cat "$CUR"); BASE=$(basename "$RUN")
-    tar -czf "$OUT/$BASE.tar.gz" -C "$OUT" "$BASE" || die "tar failed"
+    # BusyBox tar on the AD5M has no -z: write a plain tar, then gzip it if gzip works
+    tar -cf "$OUT/$BASE.tar" -C "$OUT" "$BASE" || die "tar failed - data kept in $RUN"
+    FILE="$BASE.tar"
+    if gzip -f "$OUT/$BASE.tar" 2>/dev/null && [ -f "$OUT/$BASE.tar.gz" ]; then
+      FILE="$BASE.tar.gz"
+    fi
     rm -rf "$RUN" "$CUR"
     sync
-    echo "leo_st: data ready - Configuration > mod_data > shaketune > $BASE.tar.gz"
+    echo "leo_st: data ready - Configuration > mod_data > shaketune > $FILE"
     ;;
   clean)
     rm -f /tmp/raw_data_*.csv /tmp/adxl345-*.csv "$CUR"
