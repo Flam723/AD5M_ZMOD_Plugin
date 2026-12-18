@@ -62,11 +62,21 @@ case "$1" in
     sync
     echo "leo_st: data ready - Configuration > mod_data > shaketune > $FILE"
     ;;
+  diag)
+    # Read-only: show what this script sees on the printer
+    echo "leo_st diag: shell=$0 pid=$$ uid=$(id -u 2>/dev/null) here=$HERE out=$OUT"
+    echo "cur=$(cat "$CUR" 2>/dev/null)"
+    echo "tools: tar=$(command -v tar) gzip=$(command -v gzip) wc=$(command -v wc) ls=$(command -v ls) sleep=$(command -v sleep)"
+    echo "/tmp csv files:"; ls -la /tmp/*.csv 2>&1 | head -n 20
+    echo "df /tmp:"; df -k /tmp 2>&1 | tail -n 1
+    N="${2:-axis_X}"
+    echo "grab $N would match:"; ls -t /tmp/raw_data_*_"$N".csv /tmp/*-"$N".csv 2>&1 | head -n 5
+    ;;
   clean)
     rm -f /tmp/raw_data_*.csv /tmp/adxl345-*.csv "$CUR"
     echo "leo_st: /tmp cleaned"
     ;;
   *)
-    die "usage: start|meta|grab|finish|clean"
+    die "usage: start|meta|grab|finish|clean|diag"
     ;;
 esac
