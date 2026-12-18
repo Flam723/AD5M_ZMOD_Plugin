@@ -28,7 +28,7 @@ This plugin edits no Z-Mod files, so Z-Mod updates keep working. `DISABLE_PLUGIN
 | `GOD_HEALTH` | `GOD_STATUS` + Z-Mod `MEM`. |
 | `GOD_DOCTOR` | AD5M/Z-Mod audit: accel cap, input shaper, counter storage, Klipper 13 vs 14, WEB_SCREEN, swap/NICE, heater safety margin, nozzle size, max_temp vs materials. No motion, no heat. |
 
-Settings live at the top of `_GOD_SETTINGS` in `gmf_lite.cfg`: `nozzle_size`, motion caps, `material_table`, `use_material_pa` (0 = Orca owns PA, the default), `service_x/y/z`.
+Settings live at the top of `_GOD_SETTINGS` in `gmf_lite.cfg`: `nozzle_size` (set to your installed nozzle, now 0.4; GOD_DOCTOR compares it with `[extruder] nozzle_diameter`), motion caps, `material_table`, `use_material_pa` (0 = Orca owns PA, the default), `service_x/y/z`.
 
 Not included on purpose:
 - **Input shaper values.** The SAVE_CONFIG block in `printer.cfg` already holds them (MZV X 47.8 Hz / Y 45.8 Hz) and overrides everything else.
@@ -119,5 +119,4 @@ Then, for either option:
 
 ## Items in your printer.cfg (not changed by this plugin)
 - `[verify_heater extruder] max_error: 290 / check_gain_time: 200`. This is FlashForge's stock value and is about 2.4× looser than Klipper's default thermal-runaway limit of 120. Optional tightening: `max_error: 120`, then test a cold heat-up to 275 °C before trusting it.
-- `nozzle_diameter: 0.400`, but you run a 0.6 mm nozzle. It has no effect right now because `max_extrude_cross_section: 1000` overrides what it controls, but it's worth correcting.
 - `user.cfg` has commented-out shaper lines (46.4 / 48.4) that don't match the live values. Delete them so they don't cause confusion later.
